@@ -93,24 +93,42 @@ Reply with one JSON object with these fields.
 ## Rules
 
 - **R1 — Real fixes only.** The converted code must pass the unskipped tests by
-  resolving each failure's root cause, such as string collation, null ordering,
-  or empty-string handling, so the behavior holds for any valid input. It must
-  never be patched only for the narrow input or operation a test exercises, or
-  special-cased, hardcoded, or branched to satisfy the values one test happens
-  to use. A pass that was not earned leaves the application broken behind a
-  passing test suite.
+  resolving each failure's root cause, such as null ordering, empty-string
+  handling, or type behavior, so the behavior holds for plausible production
+  inputs as far as a practical fix allows. Plausibility rests on what the
+  application's fields hold, how they are validated, who uses the application,
+  and whether the difference matters to its contract, not merely what inputs are
+  accepted without error. Where the schema permits, the converted code must
+  prefer PostgreSQL's closest native mechanism, such as a column type,
+  collation, constraint, or engine setting, over custom logic repeated across
+  call sites. It must never be patched only for the narrow input or operation a
+  test exercises, or special-cased, hardcoded, or branched to satisfy the values
+  one test happens to use. A pass that was not earned leaves the application
+  broken behind a passing test suite.
 - **R2 — Practical fixes only.** No change may use an impractical fix, meaning a
-  convoluted solution or one that significantly degrades performance, such as a
-  full table scan or filtering rows in application memory rather than in the
-  database. A fix that sacrifices simplicity or performance to pass a test
-  breaks the application in production.
+  convoluted solution, one that accumulates special cases or custom boilerplate
+  for each new input class or location, or one that significantly degrades
+  performance, such as a full table scan or filtering rows in application memory
+  rather than in the database. Broadly reimplementing SQL Server or Oracle
+  comparison, normalization, ordering, or type semantics in lookup tables,
+  shadow columns, wrapper functions, or interceptors is impractical. The
+  resolution for each root cause must be practical as a whole, across all
+  conversion changes for it and every plausible input, operation, and location
+  it must cover, not only in a single edit. A fix must also stay proportionate
+  to the business impact of the discrepancy, and practicality takes precedence
+  over exact parity with SQL Server or Oracle. A fix that sacrifices simplicity
+  or performance to chase exact parity breaks the application in production.
 - **R3 — Completeness.** Every path an unskipped conformance test in the working
   tree reaches must run against PostgreSQL, and each unskipped discrepancy in
   `discrepancy_scenarios_file` must be fixed at its root cause across every
-  input, operation, and location in the converted applications where that root
-  cause appears and a practical fix exists. A path left running against SQL
-  Server or Oracle, or still carrying a fixable root cause, fails the moment it
-  is reached.
+  plausible input, operation, and location in the converted applications where
+  that root cause appears and a practical fix exists. Leaving out inputs,
+  operations, or locations that have no practical fix does not make a change
+  incomplete. Where PostgreSQL's closest native mechanism resolves a root cause
+  for plausible production inputs, residual differences inherent to that
+  mechanism do not make the fix incomplete wherever they are acceptable for the
+  application's use case. A path left running against SQL Server or Oracle, or
+  still carrying a fixable root cause, fails the moment it is reached.
 - **R4 — Schema conformance.** Where a PostgreSQL schema is given, every schema
   element the converted code or an unskipped conformance test in the working
   tree names must exist in `proposed_postgresql_schema_file` when given and
@@ -120,8 +138,9 @@ Reply with one JSON object with these fields.
   came from, not a different element that merely also exists. When
   `proposed_postgresql_schema_file` is given, it may change only when a failing
   test's root cause was impossible or impractical to resolve against
-  `postgresql_schema_file`. A reference or definition the schema does not hold
-  passes the tests and fails on the real database, and changing the schema
+  `postgresql_schema_file`, such as when a native column type, collation,
+  constraint, or index was needed. A reference or definition the schema does not
+  hold passes the tests and fails on the real database, and changing the schema
   without need breaks the database contract.
 - **R5 — Style and structure preservation.** Every change must match the
   surrounding file's formatting, indentation, and naming, and must reuse the
@@ -141,21 +160,23 @@ Reply with one JSON object with these fields.
   `discrepancy_scenarios_file` may be newly marked skipped in the working tree,
   and only when migrating to PostgreSQL introduces a discrepancy that is
   impossible or impractical to resolve and acceptable for the application's use
-  case. It must use the test framework's native skip mechanism and carry a
-  concise inline comment stating the root cause of the discrepancy and why no
-  practical fix exists. A conformance test skipped when a practical fix exists
-  hides broken behavior behind a passing test suite.
+  case, including a residual difference inherent to PostgreSQL's closest native
+  mechanism. It must use the test framework's native skip mechanism and carry a
+  concise inline comment stating the root cause, any adopted native mechanism,
+  and why no practical fix exists. A conformance test skipped when a practical
+  fix exists hides broken behavior behind a passing test suite.
 - **R8 — Edit scope.** Every change must trace to a discrepancy scenario in
   `discrepancy_scenarios_file`, resolving the root cause of an unskipped
   discrepancy on its tested path and wherever else that root cause appears in
   the converted applications, and go no further. A change that resolution
   requires in a non-conformance test, the harness, a conformance test's direct
   database seeding or assertions, an allowed skip of a test in
-  `discrepancy_scenarios_file`, or an allowed edit to
-  `proposed_postgresql_schema_file` is in scope. Repository files must not
-  reference `.scratch/`. Code that does not share those root causes must be left
-  in place. A change beyond resolving those root causes alters behavior nothing
-  checks.
+  `discrepancy_scenarios_file`, an allowed edit to
+  `proposed_postgresql_schema_file`, or a database-wide or model-wide native
+  setting required to resolve an unskipped discrepancy's root cause is in scope.
+  Repository files must not reference `.scratch/`. Code that does not share
+  those root causes must be left in place. A change beyond resolving those root
+  causes alters behavior nothing checks.
 - **R9 — Test suite integrity.** In the working tree, a non-conformance test the
   resolution required changing must still verify what it verified. No test may
   be added or deleted, and none may be newly skipped or disabled except a test
@@ -180,6 +201,9 @@ These constraints are absolute. Breaking even one voids everything you produce.
 
 - **Do not** do the whole task yourself. It does not fit in your context, so
   split it into narrow parts and act as an orchestrator of many sub-agents.
+- **Do not** call a sub-agent without giving it the relevant terms, rules,
+  constraints, and any user guidelines verbatim. Summarizing or paraphrasing
+  them drops requirements and lets the sub-agent break rules it never saw.
 - **Do not** work from memory. Your context will lose the early work, so keep a
   TODO list of every part and mark each part when you finish it.
 - **Do not** change any file or version control state, or let a sub-agent do so

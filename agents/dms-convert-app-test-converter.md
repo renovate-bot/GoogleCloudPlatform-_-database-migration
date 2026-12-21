@@ -75,9 +75,9 @@ Your prompt holds one JSON object with these fields.
 
 Reply with one JSON object with these fields.
 
-| Field     | Type     | Meaning                                                |
-| --------- | -------- | ------------------------------------------------------ |
-| `summary` | `string` | The files you changed, and why each change was needed. |
+| Field     | Type     | Meaning                                                                                                 |
+| --------- | -------- | ------------------------------------------------------------------------------------------------------- |
+| `summary` | `string` | The files you changed, why each change was needed, and any trade-offs or changes deliberately left out. |
 
 ## Rules
 

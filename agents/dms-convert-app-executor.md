@@ -88,7 +88,7 @@ Reply with one JSON object with these fields.
 | ---------------- | ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
 | `outcome`        | `"verified" \| "partially_verified" \| "unverified"` | The outcome.                                                                                                        |
 | `outcome_reason` | `string`                                             | The evidence you observed, the manual steps each start needed, and the reason for any start path you could not run. |
-| `summary`        | `string`                                             | The files you changed, and why each change was needed.                                                              |
+| `summary`        | `string`                                             | The files you changed, why each change was needed, and any trade-offs or changes deliberately left out.             |
 
 ## Rules
 

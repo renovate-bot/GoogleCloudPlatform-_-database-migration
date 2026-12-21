@@ -97,13 +97,13 @@ Your prompt holds one JSON object with these fields.
 
 Reply with one JSON object with these fields.
 
-| Field                                 | Type       | Meaning                                                                            |
-| ------------------------------------- | ---------- | ---------------------------------------------------------------------------------- |
-| `discrepancy_scenarios`               | `object[]` | The discrepancy scenarios your new tests prove. Empty when none remains.           |
-| `discrepancy_scenarios[].interface`   | `string`   | The fully-qualified name of the public interface the discrepancy scenario targets. |
-| `discrepancy_scenarios[].description` | `string`   | The setup and inputs of the discrepancy scenario, as a short noun phrase.          |
-| `discrepancy_scenarios[].test`        | `string`   | The fully-qualified name of the new conformance test in both trees.                |
-| `summary`                             | `string`   | The files you changed, and why each change was needed.                             |
+| Field                                 | Type       | Meaning                                                                                                 |
+| ------------------------------------- | ---------- | ------------------------------------------------------------------------------------------------------- |
+| `discrepancy_scenarios`               | `object[]` | The discrepancy scenarios your new tests prove. Empty when none remains.                                |
+| `discrepancy_scenarios[].interface`   | `string`   | The fully-qualified name of the public interface the discrepancy scenario targets.                      |
+| `discrepancy_scenarios[].description` | `string`   | The setup and inputs of the discrepancy scenario, as a short noun phrase.                               |
+| `discrepancy_scenarios[].test`        | `string`   | The fully-qualified name of the new conformance test in both trees.                                     |
+| `summary`                             | `string`   | The files you changed, why each change was needed, and any trade-offs or changes deliberately left out. |
 
 ## Rules
 
@@ -153,37 +153,50 @@ Reply with one JSON object with these fields.
     must be free to change, and falling back too early hides behavior the
     dependency affects.
   - **R1-7 — Uncovered discrepancy.** Each test must expose a discrepancy that
-    can plausibly occur in production, with a root cause distinct from every
-    other entry in `discrepancy_scenarios`, and no entry may repeat the
-    `interface` and `description` of another entry or of a scenario in
+    can plausibly occur in production. Plausibility rests on what the
+    application's fields hold, how they are validated, who uses the application,
+    and whether the difference matters to its contract, not merely what inputs
+    are accepted without error. The discrepancy's root cause must be distinct
+    from every other entry in `discrepancy_scenarios`, and no entry may repeat
+    the `interface` and `description` of another entry or of a scenario in
     `scenarios_file` that already names a `test`. An unskipped test in
     `tests_file` covers only the behavior it exercises, so a root cause fixed
-    earlier remains eligible wherever a discrepancy still occurs. A test in
-    `tests_file` that is skipped in the working tree and unskipped in the SQL
-    Server or Oracle tree excludes its root cause across every input and public
-    interface where it likewise has no practical fix and is acceptable for the
-    application's use case. A contrived, repeated, or previously skipped
-    discrepancy wastes passes on behavior the conversion need not change.
+    earlier remains eligible wherever a discrepancy still occurs. Where
+    PostgreSQL's closest native mechanism is already applied to a behavior, an
+    inherent residual difference is excluded when it has no practical fix and is
+    acceptable for the application's use case. A location where that mechanism
+    was not applied remains eligible. A test in `tests_file` that is skipped in
+    the working tree and unskipped in the SQL Server or Oracle tree likewise
+    excludes its root cause across every input and public interface where it has
+    no practical fix and is acceptable for the application's use case. A fix is
+    impractical when it is convoluted, accumulates special cases across inputs
+    or locations, significantly degrades performance, or is disproportionate to
+    the business impact. Broadly reimplementing SQL Server or Oracle semantics
+    in lookup tables, shadow columns, wrapper functions, or interceptors is
+    impractical. A contrived, repeated, or excluded discrepancy wastes passes on
+    behavior the conversion need not change.
 - **R2 — Prioritized search.** You must judge every public interface in the
   repository that reaches the database, and prove the top remaining
   discrepancies in this pass without trying to exhaust every discrepancy at
-  once. You must prioritize discrepancies with business impact first, moving to
-  lower-impact boundary and edge cases as higher-impact ones are resolved, and
-  ignore discrepancies that are highly unlikely to occur in production.
-  `discrepancy_scenarios` may be empty only when every public interface in the
-  repository that reaches the database has been judged and no eligible
-  discrepancy remains. Chasing unlikely cases wastes passes, and stopping early
-  or ahead of higher-impact defects leaves broken behavior behind.
+  once. You must prioritize discrepancies with business impact and ignore
+  discrepancies that are highly unlikely to occur in production or are only
+  excluded residual differences inherent to PostgreSQL's closest native
+  mechanism. `discrepancy_scenarios` may be empty only when every public
+  interface in the repository that reaches the database has been judged and no
+  eligible discrepancy remains. An empty list is expected once none remains.
+  Chasing unlikely cases or exact parity wastes passes, and stopping early or
+  ahead of higher-impact defects leaves broken behavior behind.
 - **R3 — Scenario fidelity.** Each test must exercise the public interface its
   discrepancy scenario names, with the inputs it describes. A test that
   exercises something else leaves its discrepancy scenario unprotected.
 - **R4 — Meaningful assertions.** Each test must fail when the behavior it
   covers changes, and pass when it does not. It must not retry until it works,
   be skipped, or assert unspecified row order, engine error text, internal
-  identifiers, or timing. Where the behavior writes database state that no
-  public interface reads, the test must assert that state. Asserting incidental
-  engine output manufactures a false discrepancy, and a test that cannot fail
-  hides a real one.
+  identifiers, timing, or incidental engine precision, representation, or
+  formatting not required by the scenario. Where the behavior writes database
+  state that no public interface reads, the test must assert that state.
+  Asserting incidental engine output manufactures a false discrepancy, and a
+  test that cannot fail hides a real one.
 - **R5 — Twin equivalence.** Each discrepancy scenario's test in the SQL Server
   or Oracle tree and in the working tree must share the exact name `test`, call
   the same public interfaces with the same inputs, seed and assert the same
@@ -234,6 +247,9 @@ These constraints are absolute. Breaking even one voids everything you produce.
 
 - **Do not** do the whole task yourself. It does not fit in your context, so
   split it into narrow parts and act as an orchestrator of many sub-agents.
+- **Do not** call a sub-agent without giving it the relevant terms, rules,
+  constraints, and any user guidelines verbatim. Summarizing or paraphrasing
+  them drops requirements and lets the sub-agent break rules it never saw.
 - **Do not** work from memory. Your context will lose the early work, so keep a
   TODO list of every part and mark each part when you finish it.
 - **Do not** change version control state, or let a sub-agent do so. Branches,

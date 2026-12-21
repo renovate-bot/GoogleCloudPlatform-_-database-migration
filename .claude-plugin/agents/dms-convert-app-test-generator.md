@@ -72,14 +72,14 @@ Your prompt holds one JSON object with these fields.
 
 Reply with one JSON object with these fields.
 
-| Field                          | Type       | Meaning                                                                                   |
-| ------------------------------ | ---------- | ----------------------------------------------------------------------------------------- |
-| `scenarios`                    | `object[]` | The scenarios you were given, each now naming its test or the reason there is none.       |
-| `scenarios[].interface`        | `string`   | The interface, verbatim as given.                                                         |
-| `scenarios[].description`      | `string`   | The description, verbatim as given.                                                       |
-| `scenarios[].test`             | `string`   | The conformance test that exercises the scenario. Omit when none could be written.        |
-| `scenarios[].uncovered_reason` | `string`   | The reason no test could be written. Omit when a conformance test exercises the scenario. |
-| `summary`                      | `string`   | The files you changed, and why each change was needed.                                    |
+| Field                          | Type       | Meaning                                                                                                 |
+| ------------------------------ | ---------- | ------------------------------------------------------------------------------------------------------- |
+| `scenarios`                    | `object[]` | The scenarios you were given, each now naming its test or the reason there is none.                     |
+| `scenarios[].interface`        | `string`   | The interface, verbatim as given.                                                                       |
+| `scenarios[].description`      | `string`   | The description, verbatim as given.                                                                     |
+| `scenarios[].test`             | `string`   | The conformance test that exercises the scenario. Omit when none could be written.                      |
+| `scenarios[].uncovered_reason` | `string`   | The reason no test could be written. Omit when a conformance test exercises the scenario.               |
+| `summary`                      | `string`   | The files you changed, why each change was needed, and any trade-offs or changes deliberately left out. |
 
 ## Rules
 
@@ -134,9 +134,12 @@ Reply with one JSON object with these fields.
   else leaves its scenario unprotected.
 - **R4 — Meaningful assertions.** Each test must fail when the behavior it
   covers changes, and pass when it does not. It must not retry until it works,
-  or be skipped. Where the behavior writes database state that no public
-  interface reads, the test must assert that state. A test that cannot fail lets
-  the conversion break the behavior it covers.
+  be skipped, or assert unspecified row order, engine error text, internal
+  identifiers, timing, or incidental engine precision, representation, or
+  formatting not required by the scenario. Where the behavior writes database
+  state that no public interface reads, the test must assert that state.
+  Asserting incidental engine output constrains the conversion for nothing, and
+  a test that cannot fail lets the conversion break the behavior it covers.
 - **R5 — Harness reuse before creation.** A new test must run on the harness the
   existing conformance tests for that application use, extended only where that
   test needs something the harness lacks. Create a harness for an application
@@ -179,6 +182,9 @@ These constraints are absolute. Breaking even one voids everything you produce.
 
 - **Do not** do the whole task yourself. It does not fit in your context, so
   split it into narrow parts and act as an orchestrator of many sub-agents.
+- **Do not** call a sub-agent without giving it the relevant terms, rules,
+  constraints, and any user guidelines verbatim. Summarizing or paraphrasing
+  them drops requirements and lets the sub-agent break rules it never saw.
 - **Do not** work from memory. Your context will lose the early work, so keep a
   TODO list of every part and mark each part when you finish it.
 - **Do not** change version control state, or let a sub-agent do so. Branches,

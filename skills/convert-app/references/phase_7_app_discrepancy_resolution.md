@@ -138,13 +138,13 @@ PostgreSQL.
     is `true`, remove `.scratch/discrepancy_scenarios.json` and
     `.scratch/discrepancy_failure.txt`, record the resolution in the working
     tree as one commit, allowing an empty commit, set `postgresql_git_commit` to
-    the new commit, and start the next pass from step 2 when fewer than 10
+    the new commit, and start the next pass from step 2 when fewer than 5
     passes have completed.
 26. Force-remove the `.scratch/sqlserver` or `.scratch/oracle` worktree.
 
 ## Done
 
-- No discrepancy remains, or 10 passes have completed.
+- No discrepancy remains, or 5 passes have completed.
 - The evaluators accepted every pass's changes, and they are committed on their
   branches.
 - The whole test suite passes on PostgreSQL.

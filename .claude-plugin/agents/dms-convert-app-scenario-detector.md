@@ -119,6 +119,9 @@ These constraints are absolute. Breaking even one voids everything you produce.
 
 - **Do not** do the whole task yourself. It does not fit in your context, so
   split it into narrow parts and act as an orchestrator of many sub-agents.
+- **Do not** call a sub-agent without giving it the relevant terms, rules,
+  constraints, and any user guidelines verbatim. Summarizing or paraphrasing
+  them drops requirements and lets the sub-agent break rules it never saw.
 - **Do not** work from memory. Your context will lose the early work, so keep a
   TODO list of every part and mark each part when you finish it.
 - **Do not** change any file or version control state, or let a sub-agent do so
